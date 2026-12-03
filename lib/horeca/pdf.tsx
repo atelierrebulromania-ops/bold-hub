@@ -7,6 +7,7 @@ import {
   discountedPrice, formatPrice, productDiscount, formatSize, planCatalog, sizeLabel, templateWording,
   type CatalogCollection, type CatalogData, type CatalogProduct, type PlannedPage,
 } from "./catalog";
+import { shrinkImage } from "./shrink";
 
 // The one fixed template (A4 portrait), modelled on "ES – LISTA DE PRECIOS HORECA – Oct 2026.pdf".
 // Nothing here is editable from the app: users change the data, never fonts, colours or positions.
@@ -191,20 +192,28 @@ async function asset(file: string, format: ImageSource["format"]): Promise<Image
   return { data: await readFile(join(assets, file)), format };
 }
 
+// The three terms-page photos are the same in every catalog: scaled down once per server instance.
+let ambianceCache: Promise<ImageSource[]> | null = null;
+function ambianceImages() {
+  ambianceCache ??= Promise.all(["ambiance-1.jpg", "ambiance-2.jpg", "ambiance-3.jpg"]
+    .map(async file => shrinkImage(await asset(file, "jpg"), "ambiance")))
+    .catch(error => { ambianceCache = null; throw error; });
+  return ambianceCache;
+}
+
 // Renders the catalog to a PDF buffer. Preview and export both call this, so they always match.
 export async function renderCatalogPdf(catalog: CatalogData, loadImage: ImageLoader): Promise<Buffer> {
   registerFonts();
   const plan = planCatalog(catalog);
   const paths = new Set(plan.flatMap(page => page.kind === "products"
     ? page.rows.flat().map(product => product.image_path).filter((path): path is string => !!path) : []));
+  // Pictures are scaled down to their printed size, so the PDF stays small enough to send by email.
   const images = new Map<string, ImageSource>();
   await Promise.all([...paths].map(async path => {
     const image = await loadImage(path).catch(() => null);
-    if (image) images.set(path, image);
+    if (image) images.set(path, await shrinkImage(image, "product"));
   }));
-  const [logo, ...ambiance] = await Promise.all([
-    asset("logo.png", "png"), asset("ambiance-1.jpg", "jpg"), asset("ambiance-2.jpg", "jpg"), asset("ambiance-3.jpg", "jpg"),
-  ]);
+  const [logo, ambiance] = await Promise.all([asset("logo.png", "png"), ambianceImages()]);
   const ctx: Ctx = { catalog, images, logo, ambiance };
   const document = (
     <Document title={catalog.title} author="Atelier Rebul" creator="BoldHub" producer="BoldHub" language={catalog.language}>
