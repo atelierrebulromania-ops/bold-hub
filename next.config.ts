@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
     "/catalogs/\\[id\\]/pdf": ["./lib/horeca/assets/**/*", "./node_modules/pdfkit/js/standard-fonts/**/*", "./node_modules/pdfkit/package.json",
       "./node_modules/@img/sharp-linux*/**/*", "./node_modules/@img/sharp-libvips-linux*/**/*"],
     "/catalogs/image": ["./lib/horeca/assets/seed/**/*"],
+    // The catalog shared by link: same PDF and photos as above.
+    "/share/catalog/\\[token\\]/pdf": ["./lib/horeca/assets/**/*", "./node_modules/pdfkit/js/standard-fonts/**/*", "./node_modules/pdfkit/package.json",
+      "./node_modules/@img/sharp-linux*/**/*", "./node_modules/@img/sharp-libvips-linux*/**/*"],
+    "/share/catalog/\\[token\\]/image": ["./lib/horeca/assets/seed/**/*", "./node_modules/@img/sharp-linux*/**/*", "./node_modules/@img/sharp-libvips-linux*/**/*"],
     // The downloadable voucher image uses the catalog's EB Garamond fonts.
     "/api/public/vouchers/\\[slug\\]/image": ["./lib/horeca/assets/fonts/EBGaramond_*.ttf"],
   },

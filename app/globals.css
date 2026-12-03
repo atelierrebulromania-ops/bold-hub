@@ -1831,3 +1831,47 @@ html.on-windows body, html.on-windows button, html.on-windows input, html.on-win
   .dv-fields, .dv-metrics { grid-template-columns: minmax(0, 1fr); }
   .dv-links > div, .dv-details > div, .dv-test-link { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Catalog HoReCa: link public (previzualizare live) -------------------------------------------------- */
+.hcs-page { min-height: 100dvh; background: #EFEDE9; color: #111111; font-family: var(--hcs-sans), system-ui, sans-serif; }
+.hcs-page img { display: block; max-width: 100%; }
+.hcs-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px max(16px, calc((100% - 900px) / 2)); background: #EFEDE9e6; backdrop-filter: blur(6px); border-bottom: 1px solid #0000001a; }
+.hcs-badge { padding: .3rem .7rem; border: 1px solid #0000002a; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .02em; }
+.hcs-download { padding: .55rem 1rem; border-radius: 999px; background: #111111; color: #fff; font-size: .8rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.hcs-download:hover { background: #333333; }
+.hcs-cover, .hcs-back { display: grid; justify-items: center; gap: 10px; padding: 18vh 16px 16vh; text-align: center; }
+.hcs-logo { width: min(440px, 78vw); }
+.hcs-cover h1 { margin: 40px 0 0; font-family: var(--hcs-serif), serif; font-size: clamp(2rem, 6vw, 2.6rem); font-weight: 400; }
+.hcs-cover p { margin: 0; font-family: var(--hcs-serif), serif; font-size: clamp(1.1rem, 3.4vw, 1.4rem); letter-spacing: .14em; }
+.hcs-terms { display: grid; grid-template-columns: 1fr 1fr; max-width: 900px; margin: 0 auto; }
+.hcs-terms img { width: 100%; aspect-ratio: 297 / 421; object-fit: cover; }
+.hcs-terms-text { display: grid; align-content: center; gap: 16px; padding: 24px 20px; text-align: center; font-family: var(--hcs-serif), serif; font-size: 1.05rem; font-weight: 600; line-height: 1.5; letter-spacing: .05em; }
+.hcs-terms-text p { margin: 0; }
+.hcs-collection { max-width: 900px; margin: 0 auto; padding: 56px 16px 10px; }
+.hcs-collection > header { padding-bottom: 14px; margin-bottom: 22px; border-bottom: 1px solid #333333; }
+.hcs-collection h2 { margin: 0; font-family: var(--hcs-heavy), sans-serif; font-size: clamp(1.7rem, 6vw, 2.6rem); font-weight: 400; letter-spacing: -.04em; line-height: 1.05; }
+.hcs-collection header p { margin: 6px 0 0; font-size: clamp(1.1rem, 3.6vw, 1.5rem); font-weight: 300; letter-spacing: .03em; }
+.hcs-collection header p.hcs-alone { margin: 0; font-family: var(--hcs-heavy), sans-serif; font-size: clamp(1.7rem, 6vw, 2.6rem); font-weight: 400; }
+.hcs-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.hcs-card { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 18px 0; border-bottom: 1px solid #333333; }
+.hcs-photo { position: relative; aspect-ratio: 1; background: #fff; }
+.hcs-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.hcs-card-text { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
+.hcs-card h3 { margin: 4px 0 0; font-size: .95rem; font-weight: 400; line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere; }
+.hcs-card dl { display: grid; gap: 2px; margin: 0; font-size: .78rem; }
+.hcs-card dl div { display: flex; justify-content: space-between; gap: 8px; }
+.hcs-card dt { font-weight: 700; }
+.hcs-card dd { margin: 0; text-align: right; }
+.hcs-card dd.hcs-price { font-weight: 700; }
+.hcs-card dd.hcs-price s { margin-right: 4px; color: #8A8A8A; font-weight: 400; }
+.hcs-back { padding-bottom: 12vh; }
+.hcs-back a { margin-top: 30px; color: #111111; font-family: var(--hcs-serif), serif; font-size: 1.05rem; letter-spacing: .04em; text-decoration: none; }
+.hcs-back a:hover { text-decoration: underline; }
+.hcs-missing { max-width: 520px; margin: 0 auto; padding: 22vh 20px; text-align: center; font-size: 1rem; line-height: 1.6; }
+@media (max-width: 720px) {
+  .hcs-cards { grid-template-columns: minmax(0, 1fr); }
+  .hcs-terms { grid-template-columns: minmax(0, 1fr); }
+  .hcs-terms img:nth-of-type(2) { display: none; }
+  .hcs-terms img { aspect-ratio: 4 / 3; }
+  .hcs-card { grid-template-columns: 110px minmax(0, 1fr); }
+}

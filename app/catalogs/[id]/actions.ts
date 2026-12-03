@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { catalogRoles, requireRole } from "@/lib/auth";
 import type { CatalogCollection, CatalogProduct, SizeUnit } from "@/lib/horeca/catalog";
 import { imagePathCatalog, isImagePath, removeImageIfUnused } from "@/lib/horeca/server";
+import { newShareToken } from "@/lib/horeca/share";
 import { parseCatalogInfo, parseCollection, parseProduct, type FieldErrors } from "@/lib/horeca/validate";
 
 // Editor actions. Each one checks the role (requireRole redirects anyone else), validates the input
@@ -210,5 +211,29 @@ export async function discardUpload(catalogId: string, path: string): Promise<Ac
   const access = await editor(catalogId);
   if (!access || imagePathCatalog(String(path)) !== catalogId) return failed();
   await removeImageIfUnused(access.supabase, path);
+  return { ok: true, value: null };
+}
+
+// ---- Read-only link -------------------------------------------------------------------------------------
+
+// Creates the catalog's link, or replaces it (the old link stops working). Returns the new token.
+export async function createCatalogShareLink(catalogId: string): Promise<ActionResult<string>> {
+  const access = await editor(catalogId);
+  if (!access) return failed();
+  const token = newShareToken();
+  const { error } = await access.supabase.from("horeca_catalog_share_links")
+    .upsert({ catalog_id: catalogId, token, created_at: new Date().toISOString(), created_by: access.userId }, { onConflict: "catalog_id" });
+  if (error) return failed("Linkul nu a putut fi creat. Încearcă din nou.");
+  touched(catalogId);
+  return { ok: true, value: token };
+}
+
+// Turns the link off: whoever has it sees "link no longer valid".
+export async function disableCatalogShareLink(catalogId: string): Promise<ActionResult> {
+  const access = await editor(catalogId);
+  if (!access) return failed();
+  const { error } = await access.supabase.from("horeca_catalog_share_links").delete().eq("catalog_id", catalogId);
+  if (error) return failed("Linkul nu a putut fi oprit. Încearcă din nou.");
+  touched(catalogId);
   return { ok: true, value: null };
 }

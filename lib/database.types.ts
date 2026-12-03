@@ -1189,6 +1189,35 @@ export type Database = {
           },
         ]
       }
+      horeca_catalog_share_links: {
+        Row: {
+          catalog_id: string
+          created_at: string
+          created_by: string | null
+          token: string
+        }
+        Insert: {
+          catalog_id: string
+          created_at?: string
+          created_by?: string | null
+          token: string
+        }
+        Update: {
+          catalog_id?: string
+          created_at?: string
+          created_by?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "horeca_catalog_share_links_catalog_id_fkey"
+            columns: ["catalog_id"]
+            isOneToOne: true
+            referencedRelation: "horeca_catalogs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       horeca_catalog_products: {
         Row: {
           active: boolean
@@ -1396,6 +1425,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      shared_horeca_catalog: {
+        Args: { p_token: string }
+        Returns: Json
+      }
+      horeca_photo_is_shared: {
+        Args: { p_path: string }
+        Returns: boolean
+      }
       duplicate_horeca_catalog: {
         Args: { p_catalog_id: string; p_title: string | null }
         Returns: string

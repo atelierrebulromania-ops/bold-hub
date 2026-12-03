@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import {
   catalogCurrencies, catalogLanguages, defaultCatalogTexts, discountedPrice, formatPercent, formatPrice, formatSize, productDiscount, sizeUnits,
@@ -9,7 +10,7 @@ import {
 import { noUnit, type FieldErrors } from "@/lib/horeca/validate";
 import { createClient } from "@/lib/supabase/client";
 import {
-  addCollection, deleteCollection, deleteProduct, discardUpload, duplicateProduct, reorderCollections, reorderProducts,
+  addCollection, createCatalogShareLink, deleteCollection, deleteProduct, disableCatalogShareLink, discardUpload, duplicateProduct, reorderCollections, reorderProducts,
   saveCatalogInfo, saveProduct, setCollectionActive, setProductActive, updateCollection, type ActionResult,
 } from "./actions";
 
@@ -24,8 +25,9 @@ const bucket = "horeca-catalog-images";
 const byPosition = <T extends { position: number }>(items: T[]) => [...items].sort((a, b) => a.position - b.position);
 const imageUrl = (path: string) => `/catalogs/image?path=${encodeURIComponent(path)}`;
 
-export function CatalogEditor({ initial }: { initial: CatalogData }) {
+export function CatalogEditor({ initial, shareToken }: { initial: CatalogData; shareToken: string | null }) {
   const catalogId = initial.id;
+  const [sharing, setSharing] = useState(false);
   const [collections, setCollections] = useState<CatalogCollection[]>(initial.collections);
   const [products, setProducts] = useState<CatalogProduct[]>(initial.products);
   const [currency, setCurrency] = useState(initial.currency);
@@ -156,6 +158,7 @@ export function CatalogEditor({ initial }: { initial: CatalogData }) {
         </div>
         <div className="hc-editor-actions">
           <Link className="button button-outline" href={`/catalogs/${catalogId}/preview`}>Previzualizare</Link>
+          <button type="button" className="button button-outline" onClick={() => setSharing(true)}>{shareToken ? "Link public ✓" : "Link public"}</button>
           <a className="button button-primary" href={`/catalogs/${catalogId}/pdf?download=1`}>Export PDF</a>
         </div>
       </div>
@@ -194,7 +197,64 @@ export function CatalogEditor({ initial }: { initial: CatalogData }) {
       {dialog && <ProductDialog catalogId={catalogId} product={dialog.product} collectionId={dialog.collectionId} collections={sortedCollections}
         currency={currency} catalogDiscount={discount} save={save} onDirty={setDialogDirty} onSaved={productSaved}
         onClose={() => { setDialog(null); setDialogDirty(false); }} />}
+      {sharing && <ShareDialog catalogId={catalogId} token={shareToken} onClose={() => setSharing(false)} />}
     </div>
+  );
+}
+
+// ---- Read-only link ----------------------------------------------------------------------------------------
+
+// One link per catalog: whoever opens it sees the catalog live in the browser (always the latest saved
+// version, without the hidden products) and can download the PDF, without an account. "Link nou" replaces
+// it (the old one stops working); "Oprește linkul" turns it off.
+function ShareDialog({ catalogId, token: initial, onClose }: { catalogId: string; token: string | null; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [token, setToken] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [copied, setCopied] = useState(false);
+  const router = useRouter();
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  const link = token ? `${window.location.origin}/share/catalog/${token}` : "";
+
+  async function run(action: () => Promise<ActionResult<string | null>>, confirmText?: string) {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setBusy(true); setMessage(""); setCopied(false);
+    try {
+      const result = await action();
+      if (result.ok) { setToken(result.value); router.refresh(); } else setMessage(result.error);
+    } catch { setMessage("Ceva n-a mers. Încearcă din nou."); }
+    setBusy(false);
+  }
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setMessage("Copiază linkul manual."); }
+  }
+
+  return (
+    <dialog ref={dialog} className="hc-dialog mk-dialog" onCancel={cancel => { cancel.preventDefault(); onClose(); }} aria-labelledby="hc-share-title">
+      <div className="mk-lanes">
+        <header><h2 id="hc-share-title">Link public al catalogului</h2>
+          <button type="button" className="hc-icon" onClick={onClose} aria-label="Închide">×</button></header>
+        <div className="mk-share-body">
+          <p>Oricine are linkul vede catalogul în browser, mereu cu ultimele modificări salvate, și poate descărca PDF-ul. Nu are nevoie de cont și nu poate modifica nimic. Produsele și colecțiile ascunse nu apar.</p>
+          {token ? <>
+            <div className="mk-share-link">
+              <input readOnly value={link} aria-label="Linkul public" onFocus={event => event.target.select()} />
+              <button type="button" className="button button-primary" onClick={copy}>{copied ? "Copiat ✓" : "Copiază linkul"}</button>
+            </div>
+            <div className="mk-share-actions">
+              <a className="text-button" href={link} target="_blank" rel="noopener noreferrer">Deschide previzualizarea</a>
+              <button type="button" className="text-button" disabled={busy} onClick={() => run(() => createCatalogShareLink(catalogId), "Faci un link nou? Linkul de acum nu va mai funcționa.")}>Link nou</button>
+              <button type="button" className="text-button danger-text" disabled={busy} onClick={() => run(() => disableCatalogShareLink(catalogId), "Oprești linkul? Cine îl are nu va mai putea vedea catalogul.")}>Oprește linkul</button>
+            </div>
+          </> : <div><button type="button" className={`button button-primary ${busy ? "is-busy" : ""}`} disabled={busy} onClick={() => run(() => createCatalogShareLink(catalogId))}>
+            {busy && <span className="busy-spinner" aria-hidden="true" />}Creează linkul</button></div>}
+          {message && <span className="hc-field-error">{message}</span>}
+        </div>
+        <footer><button type="button" className="button button-outline" onClick={onClose}>Gata</button></footer>
+      </div>
+    </dialog>
   );
 }
 

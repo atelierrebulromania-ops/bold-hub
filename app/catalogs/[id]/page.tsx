@@ -13,14 +13,17 @@ export default async function CatalogEditorPage({ params, searchParams }: { para
   const { id } = await params;
   const { notice } = await searchParams;
   if (!uuid.test(id)) notFound();
-  const catalog = await loadCatalog(supabase, id);
+  const [catalog, share] = await Promise.all([
+    loadCatalog(supabase, id),
+    supabase.from("horeca_catalog_share_links").select("token").eq("catalog_id", id).maybeSingle(),
+  ]);
   if (!catalog) notFound();
 
   return (
     <AppShell profile={profile} active="/catalogs" section="Cataloage HoReCa" title={catalog.title}
       note={{ title: "Cum lucrezi", text: "Fiecare modificare se salvează imediat. Produsele și colecțiile inactive rămân aici, dar nu apar în PDF." }}>
       {notice === "duplicated" && <p className="preview-alert success admin-feedback" role="status">Copia a fost creată. Acum editezi copia, nu originalul.</p>}
-      <CatalogEditor initial={catalog} />
+      <CatalogEditor initial={catalog} shareToken={share.data?.token ?? null} />
     </AppShell>
   );
 }
